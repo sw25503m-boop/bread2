@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>食パン屋さん｜損益分岐点アプリ（総額入力版）</title>
+  <style>
+    :root{
+      --bg:#f6fbff; --card:#fff; --ink:#1b2a3a; --muted:#5b6b7a; --line:#dce7f3;
+      --accent:#2a7de1; --accent2:#10b981; --warn:#ef4444;
+      --shadow: 0 12px 30px rgba(10,35,70,.10); --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+      background: radial-gradient(1200px 500px at 10% 0%, #e9f4ff 0%, rgba(233,244,255,0) 60%),
+                  radial-gradient(1200px 500px at 90% 0%, #eafff6 0%, rgba(234,255,246,0) 60%),
+                  var(--bg);
+      color:var(--ink);
+    }
+    header{padding:18px 16px 8px; max-width:1200px; margin:0 auto;}
+    .title{display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap;}
+    .title h1{margin:0; font-size:22px; letter-spacing:.02em}
+    .chip{
+      font-size:12px; color:#0b4a9a; background:#e7f1ff; border:1px solid #cfe5ff;
+      padding:6px 10px; border-radius:999px;
+    }
+    .subtitle{margin:8px 0 0; color:var(--muted); font-size:13px; line-height:1.6}
+
+    main{
+      max-width:1200px; margin:0 auto; padding:12px 16px 28px;
+      display:grid; grid-template-columns: 1fr; gap:14px;
+    }
+    @media (min-width: 1040px){ main{grid-template-columns: 520px 1fr;} }
+
+    .card{
+      background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+      box-shadow:var(--shadow); overflow:hidden;
+    }
+    .card .hd{
+      padding:14px 16px; border-bottom:1px solid var(--line);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      background: linear-gradient(180deg, #fbfdff 0%, #ffffff 100%);
+    }
+    .card .hd h2{margin:0; font-size:15px}
+    .card .bd{padding:14px 16px}
+
+    .sectionTitle{
+      margin:14px 0 8px; font-size:13px; color:#0b4a9a;
+      display:flex; align-items:center; gap:8px;
+    }
+    .sectionTitle::before{
+      content:""; width:10px; height:10px; border-radius:3px;
+      background:#cfe5ff; border:1px solid #b9d9ff; display:inline-block;
+    }
+
+    .row{
+      display:grid; grid-template-columns: 1fr; gap:6px;
+      padding:10px 10px; border:1px dashed #d9e6f7; border-radius:14px; background:#fbfeff;
+    }
+    .row label{
+      font-size:12px; color:var(--muted);
+      display:flex; justify-content:space-between; gap:10px; align-items:center;
+    }
+    .row .hint{font-size:11px; color:#7b8b9a}
+    .inputWrap{display:flex; gap:8px; align-items:center}
+    input[type="number"]{
+      width:100%; padding:10px 12px; border-radius:12px; border:1px solid var(--line);
+      font-size:15px; outline:none; background:#fff;
+    }
+    input[type="number"]:focus{border-color:#9ec7ff; box-shadow: 0 0 0 4px rgba(42,125,225,.12);}
+    .unit{
+      min-width:74px; text-align:center; font-size:12px; color:#0b4a9a;
+      background:#e7f1ff; border:1px solid #cfe5ff; padding:8px 10px; border-radius:12px;
+      user-select:none; white-space:nowrap;
+    }
+    .twoCol{display:grid; grid-template-columns: 1fr; gap:10px;}
+    @media (min-width: 720px){ .twoCol{grid-template-columns: 1fr 1fr;} }
+
+    .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;}
+    button{
+      border:0; border-radius:14px; padding:10px 12px; font-weight:700; cursor:pointer;
+      transition: transform .05s ease, opacity .15s ease;
+    }
+    button:active{transform: translateY(1px)}
+    .btnPrimary{background:var(--accent); color:#fff; box-shadow: 0 10px 18px rgba(42,125,225,.24);}
+    .btnGhost{background:#f1f6ff; color:#0b4a9a; border:1px solid #d6e6ff;}
+    .btnPrimary:hover,.btnGhost:hover{opacity:.95}
+
+    .kpiGrid{display:grid; grid-template-columns: 1fr; gap:10px;}
+    @media (min-width: 760px){ .kpiGrid{grid-template-columns: 1fr 1fr 1fr;} }
+    .kpi{
+      border:1px solid var(--line); border-radius:16px; padding:12px 12px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+    }
+    .kpi .t{font-size:12px; color:var(--muted); margin:0 0 6px}
+    .kpi .v{font-size:20px; margin:0; font-weight:900}
+    .kpi .s{font-size:12px; color:var(--muted); margin:6px 0 0; line-height:1.5}
+    .good{color:var(--accent2)} .bad{color:var(--warn)}
+    .note{
+      font-size:12px; color:var(--muted); line-height:1.7;
+      margin-top:10px; padding:10px 12px; border-radius:14px;
+      border:1px solid #e8f0fb; background:#fbfeff;
+    }
+    .warnBox{
+      margin-top:10px; padding:10px 12px; border-radius:14px;
+      border:1px solid #ffd4d4; background:#fff5f5; color:#7a1f1f;
+      font-size:12px; line-height:1.7; display:none;
+    }
+    .canvasWrap{width:100%; overflow:auto; border-radius:16px; border:1px solid var(--line); background:#ffffff;}
+    canvas{display:block; width:100%; height:auto;}
+    .mini{
+      font-size:11px; color:var(--muted); margin-top:8px;
+      display:flex; gap:10px; flex-wrap:wrap;
+    }
+    .legend{display:flex; align-items:center; gap:6px}
+    .dot{width:10px;height:10px;border-radius:999px;display:inline-block}
+    .dot.revenue{background:var(--accent)}
+    .dot.cost{background:#64748b}
+    .dot.profit{background:var(--accent2)}
+    .dot.plan{background:#111827}
+    .hr{border-top:1px solid var(--line); margin:14px 0;}
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="title">
+    <h1>食パン屋さん｜損益分岐点アプリ（総額入力版）</h1>
+    <span class="chip">(1)(2)は月の総額入力</span>
+  </div>
+  <p class="subtitle">
+    (1)原材料費 と (2)その他変動費 は<b>月の総額</b>で入力 → 販売計画の総本数で割って<b>1本あたり</b>に自動換算します。<br/>
+    廃棄ロス率は「作ったうち売れない割合」なので、実質変動費は <b>基礎変動費 ÷ (1−ロス率)</b>。決済手数料は売上%で別計算します。
+  </p>
+</header>
+
+<main>
+  <!-- INPUT -->
+  <section class="card">
+    <div class="hd">
+      <h2>入力</h2>
+      <span class="chip">円は税抜/税込どちらでもOK（揃えてください）</span>
+    </div>
+
+    <div class="bd">
+      <div class="sectionTitle">(5) 売上（単価3種類×販売個数）</div>
+      <div class="twoCol">
+        <div class="row">
+          <label>単価① <span class="hint">例：580</span></label>
+          <div class="inputWrap"><input id="p1" type="number" min="0" step="1" value="580"><span class="unit">円/本</span></div>
+        </div>
+        <div class="row">
+          <label>販売個数① <span class="hint">例：1200</span></label>
+          <div class="inputWrap"><input id="q1" type="number" min="0" step="1" value="1200"><span class="unit">本/月</span></div>
+        </div>
+
+        <div class="row">
+          <label>単価② <span class="hint">例：650</span></label>
+          <div class="inputWrap"><input id="p2" type="number" min="0" step="1" value="650"><span class="unit">円/本</span></div>
+        </div>
+        <div class="row">
+          <label>販売個数② <span class="hint">例：700</span></label>
+          <div class="inputWrap"><input id="q2" type="number" min="0" step="1" value="700"><span class="unit">本/月</span></div>
+        </div>
+
+        <div class="row">
+          <label>単価③ <span class="hint">例：720</span></label>
+          <div class="inputWrap"><input id="p3" type="number" min="0" step="1" value="720"><span class="unit">円/本</span></div>
+        </div>
+        <div class="row">
+          <label>販売個数③ <span class="hint">例：300</span></label>
+          <div class="inputWrap"><input id="q3" type="number" min="0" step="1" value="300"><span class="unit">本/月</span></div>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="sectionTitle">(1) 変動費（原材料費）※月の総額で入力</div>
+      <div class="twoCol">
+        <div class="row"><label>強力粉①（国産＋輸入）<span class="hint">月の総額</span></label>
+          <div class="inputWrap"><input id="m_flour1" type="number" min="0" step="1" value="84000"><span class="unit">円/月</span></div>
+        </div>
+        <div class="row"><label>強力粉②（国産＋輸入）<span class="hint">月の総額</span></label>
+          <div class="inputWrap"><input id="m_flour2" type="number" min="0" step="1" value="36000"><span class="unit">円/月</span></div>
+        </div>
+        <div class="row"><label>バター<span class="hint">月の総額</span></label>
+          <div class="inputWrap"><input id="m_butter" type="number" min="0" step="1" value="99000"><span class="unit">円/月</span></div>
+        </div>
+        <div class="row"><label>砂糖<span class="hint">月の総額</span></label>
+          <div class="inputWrap"><input id="m_sugar" type="number" min="0" step="1" value="14400"><span class="unit">円/月</span></div>
+        </div>
+        <div class="row"><label>生クリーム<span class="hint">月の総額</span></label>
+          <div class="inputWrap"><input id="m_cream" type="number" min="0" step="1" value="63000"><span class="unit">円/月</span></div>
+        </div>
+        <div class="row"><label>牛乳<span class="hint">月の総額</span></label>
+          <div class="inputWrap"><input id="m_milk" type="number" min="0" step="1" value="45000"><span class="unit">円/月</span></div>
+        </div>
+        <div class="row"><label>イースト<span class="hint">月の総額</span></label>
+          <div class="inputWrap"><input id="m_yeast" type="number" min="0" step="1" value="9000"><span class="unit">円/月</span></div>
+        </div>
+        <div class="row"><label>塩<span class="hint">月の総額</span></label>
+          <div class="inputWrap"><input id="m_salt" type="number" min="0" step="1" value="3600"><span class="unit">円/月</span></div>
+        </div>
+      </div>
+
+      <div class="sectionTitle">(2) その他の変動費 ※月の総額で入力</div>
+      <div class="twoCol">
+        <div class="row"><label>包装資材（袋）<span class="hint">月の総額</span></label>
+          <div class="inputWrap"><input id="m_pack" type="number" min="0" step="1" value="32400"><span class="unit">円/月</span></div>
+        </div>
+        <div class="row"><label>（任意）その他 変動費<span class="hint">月の総額</span></label>
+          <div class="inputWrap"><input id="m_other_vc" type="number" min="0" step="1" value="0"><span class="unit">円/月</span></div>
+        </div>
+
+        <div class="row"><label>決済手数料<span class="hint">売上に対する%</span></label>
+          <div class="inputWrap"><input id="pay_fee_rate" type="number" min="0" step="0.1" value="3.3"><span class="unit">%</span></div>
+        </div>
+        <div class="row"><label>廃棄ロス（変更可）<span class="hint">作ったうち売れない割合</span></label>
+          <div class="inputWrap"><input id="loss_rate" type="number" min="0" max="95" step="0.5" value="5"><span class="unit">%</span></div>
+        </div>
+      </div>
+
+      <div class="sectionTitle">(3) 販促費</div>
+      <div class="row">
+        <label>広告費 <span class="hint">月額</span></label>
+        <div class="inputWrap"><input id="ad_cost" type="number" min="0" step="1" value="30000"><span class="unit">円/月</span></div>
+      </div>
+
+      <div class="sectionTitle">(4) 固定費</div>
+      <div class="twoCol">
+        <div class="row"><label>人件費（販売スタッフ）<span class="hint">月額</span></label>
+          <div class="inputWrap"><input id="fix_staff" type="number" min="0" step="1" value="240000"><span class="unit">円/月</span></div>
+        </div>
+        <div class="row"><label>人件費（店長）<span class="hint">月額</span></label>
+          <div class="inputWrap"><input id="fix_manager" type="number" min="0" step="1" value="300000"><span class="unit">円/月</span></div>
+        </div>
+        <div class="row"><label>店舗家賃 <span class="hint">月額</span></label>
+          <div class="inputWrap"><input id="fix_rent" type="number" min="0" step="1" value="180000"><span class="unit">円/月</span></div>
+        </div>
+        <div class="row"><label>水道光熱費 <span class="hint">月額</span></label>
+          <div class="inputWrap"><input id="fix_util" type="number" min="0" step="1" value="45000"><span class="unit">円/月</span></div>
+        </div>
+        <div class="row"><label>通信・POS <span class="hint">月額</span></label>
+          <div class="inputWrap"><input id="fix_pos" type="number" min="0" step="1" value="15000"><span class="unit">円/月</span></div>
+        </div>
+
+        <div class="row"><label>営業日数（月）<span class="hint">日割り表示用</span></label>
+          <div class="inputWrap"><input id="days" type="number" min="1" step="1" value="26"><span class="unit">日/月</span></div>
+        </div>
+      </div>
+
+      <div class="sectionTitle">目標利益（任意）</div>
+      <div class="row">
+        <label>目標利益（月）<span class="hint">0でOK</span></label>
+        <div class="inputWrap"><input id="targetProfit" type="number" step="1" value="200000"><span class="unit">円/月</span></div>
+      </div>
+
+      <div class="actions">
+        <button class="btnPrimary" id="calcBtn">計算する</button>
+        <button class="btnGhost" id="resetBtn">例に戻す</button>
+      </div>
+
+      <div class="warnBox" id="warningBox"></div>
+    </div>
+  </section>
+
+  <!-- OUTPUT -->
+  <section class="card">
+    <div class="hd">
+      <h2>結果</h2>
+      <span class="chip">総額→1本あたり自動換算</span>
+    </div>
+
+    <div class="bd">
+      <div class="kpiGrid">
+        <div class="kpi">
+          <p class="t">合計販売本数（月）</p>
+          <p class="v" id="planUnits">-</p>
+          <p class="s">入力した販売計画（①+②+③）</p>
+        </div>
+        <div class="kpi">
+          <p class="t">売上（月）</p>
+          <p class="v" id="planRevenue">-</p>
+          <p class="s">3価格帯の合計</p>
+        </div>
+        <div class="kpi">
+          <p class="t">加重平均単価</p>
+          <p class="v" id="avgPrice">-</p>
+          <p class="s">売上 ÷ 本数</p>
+        </div>
+
+        <div class="kpi">
+          <p class="t">原材料総額（月）</p>
+          <p class="v" id="ingMonthly">-</p>
+          <p class="s">(1)の合計</p>
+        </div>
+        <div class="kpi">
+          <p class="t">その他変動費総額（月）</p>
+          <p class="v" id="otherMonthly">-</p>
+          <p class="s">(2)包装+その他</p>
+        </div>
+        <div class="kpi">
+          <p class="t">基礎変動費（1本あたり）</p>
+          <p class="v" id="baseVcPer">-</p>
+          <p class="s">(原材料+その他変動費) ÷ 販売本数</p>
+        </div>
+
+        <div class="kpi">
+          <p class="t">実質変動費（ロス反映）</p>
+          <p class="v" id="effVcPer">-</p>
+          <p class="s">基礎変動費 ÷ (1−ロス率)</p>
+        </div>
+        <div class="kpi">
+          <p class="t">決済手数料（1本あたり）</p>
+          <p class="v" id="payFeePer">-</p>
+          <p class="s">平均単価×決済%</p>
+        </div>
+        <div class="kpi">
+          <p class="t">限界利益（1本あたり）</p>
+          <p class="v" id="cmPer">-</p>
+          <p class="s">平均単価 − 実質変動費 − 決済</p>
+        </div>
+
+        <div class="kpi">
+          <p class="t">固定費＋広告費（月）</p>
+          <p class="v" id="fixedTotal">-</p>
+          <p class="s">(4)固定費 + (3)広告費</p>
+        </div>
+        <div class="kpi">
+          <p class="t">損益分岐点（本数 / 月）</p>
+          <p class="v" id="bepUnits">-</p>
+          <p class="s">これ以上で黒字</p>
+        </div>
+        <div class="kpi">
+          <p class="t">損益分岐点（売上 / 月）</p>
+          <p class="v" id="bepSales">-</p>
+          <p class="s">BEP本数×平均単価</p>
+        </div>
+
+        <div class="kpi">
+          <p class="t">BEP（日あたり本数）</p>
+          <p class="v" id="bepPerDay">-</p>
+          <p class="s">営業日数で日割り</p>
+        </div>
+        <div class="kpi">
+          <p class="t">目標利益の必要本数（月）</p>
+          <p class="v" id="needUnits">-</p>
+          <p class="s">(固定費+広告費+目標利益) ÷ 限界利益</p>
+        </div>
+        <div class="kpi">
+          <p class="t">予測利益（月）</p>
+          <p class="v" id="planProfit">-</p>
+          <p class="s">入力した販売計画での利益</p>
+        </div>
+      </div>
+
+      <div class="note" id="summaryBox">ここに要約が表示されます。</div>
+
+      <div style="margin-top:12px;">
+        <div class="canvasWrap">
+          <canvas id="chart" width="980" height="420"></canvas>
+        </div>
+        <div class="mini">
+          <span class="legend"><span class="dot revenue"></span>売上</span>
+          <span class="legend"><span class="dot cost"></span>総費用（固定費＋広告費＋変動費＋決済）</span>
+          <span class="legend"><span class="dot profit"></span>利益</span>
+          <span class="legend"><span class="dot plan"></span>販売計画点</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const el = (id)=>document.getElementById(id);
+  const num = (v)=>{ const x=Number(v); return isFinite(x)?x:0; };
+
+  function yen(n){
+    if (!isFinite(n)) return "-";
+    const sign = n < 0 ? "-" : "";
+    const v = Math.abs(Math.round(n));
+    return sign + v.toLocaleString("ja-JP") + "円";
+  }
+  function yenPer(n){
+    if (!isFinite(n)) return "-";
+    return Math.round(n).toLocaleString("ja-JP") + "円/本";
+  }
+  function units(n){
+    if (!isFinite(n)) return "-";
+    return Math.ceil(n).toLocaleString("ja-JP") + "本";
+  }
+
+  function showWarning(msg){
+    const box = el("warningBox");
+    box.style.display = "block";
+    box.innerHTML = msg;
+  }
+  function hideWarning(){
+    const box = el("warningBox");
+    box.style.display = "none";
+    box.innerHTML = "";
+  }
+
+  function getInputs(){
+    const p1=num(el("p1").value), q1=num(el("q1").value);
+    const p2=num(el("p2").value), q2=num(el("q2").value);
+    const p3=num(el("p3").value), q3=num(el("q3").value);
+
+    const ingMonthly =
+      num(el("m_flour1").value)+num(el("m_flour2").value)+num(el("m_butter").value)+num(el("m_sugar").value)+
+      num(el("m_cream").value)+num(el("m_milk").value)+num(el("m_yeast").value)+num(el("m_salt").value);
+
+    const otherMonthly =
+      num(el("m_pack").value) + num(el("m_other_vc").value);
+
+    const payFeeRate = num(el("pay_fee_rate").value)/100;
+    const lossRate = num(el("loss_rate").value)/100;
+
+    const adCost = num(el("ad_cost").value);
+
+    const fixedTotal =
+      num(el("fix_staff").value)+num(el("fix_manager").value)+num(el("fix_rent").value)+num(el("fix_util").value)+num(el("fix_pos").value)+adCost;
+
+    const days = Math.max(1, Math.floor(num(el("days").value)));
+    const targetProfit = num(el("targetProfit").value);
+
+    return {p1,q1,p2,q2,p3,q3, ingMonthly, otherMonthly, payFeeRate, lossRate, fixedTotal, days, targetProfit};
+  }
+
+  function calc(){
+    hideWarning();
+    const d = getInputs();
+
+    const planUnits = d.q1 + d.q2 + d.q3;
+    const planRevenue = (d.p1*d.q1) + (d.p2*d.q2) + (d.p3*d.q3);
+
+    if (planUnits <= 0){
+      showWarning("販売個数（①〜③）の合計が0です。販売計画（本数）を入力してください。");
+      el("planUnits").textContent = "0本";
+      el("planRevenue").textContent = yen(0);
+      el("avgPrice").textContent = "-";
+      el("summaryBox").innerHTML = "販売本数が入ると、総額の変動費を1本あたりに自動換算してBEPを計算します。";
+      drawChart(null);
+      return;
+    }
+    if (planRevenue <= 0){
+      showWarning("売上が0以下です。単価と販売個数を確認してください。");
+      drawChart(null);
+      return;
+    }
+
+    const avgPrice = planRevenue / planUnits;
+
+    // Total variable cost monthly (excluding payment fee): ingredients + other variable
+    const varMonthly = d.ingMonthly + d.otherMonthly;
+
+    // Base variable cost per sold loaf (before loss): monthly var / sold units (plan)
+    const baseVcPer = varMonthly / planUnits;
+
+    if (d.lossRate >= 0.95){
+      showWarning("廃棄ロス率が高すぎます（95%以上）。現実的な範囲で入力してください。");
+      return;
+    }
+    const effVcPer = baseVcPer / Math.max(0.0001, (1 - d.lossRate));
+
+    // Payment fee per loaf based on avg price
+    const payFeePer = avgPrice * d.payFeeRate;
+
+    const cm = avgPrice - effVcPer - payFeePer;
+
+    // Plan profit: revenue - fixed - variable - payment fee
+    const totalCostAtPlan = d.fixedTotal + (effVcPer + payFeePer) * planUnits;
+    const planProfit = planRevenue - totalCostAtPlan;
+
+    // Output
+    el("planUnits").textContent = planUnits.toLocaleString("ja-JP") + "本";
+    el("planRevenue").textContent = yen(planRevenue);
+    el("avgPrice").textContent = yenPer(avgPrice);
+
+    el("ingMonthly").textContent = yen(d.ingMonthly);
+    el("otherMonthly").textContent = yen(d.otherMonthly);
+    el("baseVcPer").textContent = yenPer(baseVcPer);
+
+    el("effVcPer").textContent = yenPer(effVcPer);
+    el("payFeePer").textContent = yenPer(payFeePer);
+    el("cmPer").textContent = yenPer(cm);
+
+    el("fixedTotal").textContent = yen(d.fixedTotal);
+    el("planProfit").textContent = yen(planProfit);
+
+    if (cm <= 0){
+      el("bepUnits").textContent = "—";
+      el("bepSales").textContent = "—";
+      el("bepPerDay").textContent = "—";
+      el("needUnits").textContent = "—";
+
+      showWarning(
+        "⚠️ 限界利益（平均単価 − 実質変動費 − 決済手数料）が0以下です。<br/>" +
+        "対策例：<b>①平均単価の改善</b>、<b>②ロス率の低減</b>、<b>③原材料/包材の総額圧縮</b>、<b>④決済比率の改善</b>。"
+      );
+
+      el("summaryBox").innerHTML =
+        `平均単価 <b>${yenPer(avgPrice)}</b>、実質変動費 <b>${yenPer(effVcPer)}</b>、決済 <b>${yenPer(payFeePer)}</b> → ` +
+        `限界利益が <b class="bad">${yenPer(cm)}</b> のため、まず条件の見直しが必要です。`;
+
+      drawChart({avgPrice, effVcPer, payFeePer, fixedTotal:d.fixedTotal, planUnits, invalid:true});
+      return;
+    }
+
+    const bepUnits = d.fixedTotal / cm;
+    const bepSales = bepUnits * avgPrice;
+    const bepPerDay = bepUnits / d.days;
+    const needUnits = (d.fixedTotal + Math.max(0, d.targetProfit)) / cm;
+
+    el("bepUnits").textContent = units(bepUnits);
+    el("bepSales").textContent = yen(bepSales);
+    el("bepPerDay").textContent = units(bepPerDay);
+    el("needUnits").textContent = units(needUnits);
+
+    const badge = planProfit >= 0 ? `<b class="good">黒字見込み</b>` : `<b class="bad">赤字見込み</b>`;
+    const gap = planUnits - Math.ceil(bepUnits);
+    const gapText = gap >= 0
+      ? `BEPまで <b class="good">+${gap.toLocaleString("ja-JP")}本</b> 余裕`
+      : `BEPまで <b class="bad">${Math.abs(gap).toLocaleString("ja-JP")}本</b> 不足`;
+
+    el("summaryBox").innerHTML =
+      `販売計画：<b>${planUnits.toLocaleString("ja-JP")}本/月</b>（売上 <b>${yen(planRevenue)}</b>、平均単価 <b>${yenPer(avgPrice)}</b>）→ ${badge}。<br/>` +
+      `変動費は「総額→1本あたり」に換算：原材料 <b>${yen(d.ingMonthly)}</b> + その他変動費 <b>${yen(d.otherMonthly)}</b> = <b>${yen(varMonthly)}</b>。<br/>` +
+      `基礎変動費 <b>${yenPer(baseVcPer)}</b> → ロス率 <b>${Math.round(d.lossRate*1000)/10}%</b> 反映後 <b>${yenPer(effVcPer)}</b>。決済 <b>${yenPer(payFeePer)}</b>。<br/>` +
+      `損益分岐点は <b>${units(bepUnits)}</b>（売上 <b>${yen(bepSales)}</b>）。日割り <b>${units(bepPerDay)}</b>。${gapText}。<br/>` +
+      `目標利益 <b>${yen(d.targetProfit)}</b> なら必要本数 <b>${units(needUnits)}</b>。`;
+
+    drawChart({avgPrice, effVcPer, payFeePer, fixedTotal:d.fixedTotal, planUnits, invalid:false});
+  }
+
+  function drawChart(state){
+    const canvas = el("chart");
+    const ctx = canvas.getContext("2d");
+
+    const dpr = Math.max(1, Math.floor(window.devicePixelRatio || 1));
+    const cssW = canvas.clientWidth || canvas.width;
+    const cssH = 420;
+    canvas.style.height = cssH + "px";
+    canvas.width = Math.floor(cssW * dpr);
+    canvas.height = Math.floor(cssH * dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+
+    const W = cssW, H = cssH;
+    ctx.clearRect(0,0,W,H);
+
+    const padL = 56, padR = 20, padT = 18, padB = 52;
+    const x0 = padL, y0 = padT, x1 = W - padR, y1 = H - padB;
+    const cw = x1 - x0, ch = y1 - y0;
+
+    if (!state){
+      ctx.fillStyle = "#5b6b7a";
+      ctx.font = "14px system-ui, sans-serif";
+      ctx.fillText("販売計画（本数）を入力するとグラフが表示されます。", x0, y0+30);
+      return;
+    }
+
+    const avgPrice = state.avgPrice;
+    const vcPer = state.effVcPer + state.payFeePer;
+    const fixedTotal = state.fixedTotal;
+    const planUnits = state.planUnits;
+
+    const revenue = (u)=> avgPrice * u;
+    const cost = (u)=> fixedTotal + vcPer * u;
+    const profit = (u)=> revenue(u) - cost(u);
+
+    let maxUnits;
+    if (state.invalid){
+      maxUnits = Math.max(400, Math.ceil(planUnits * 1.4));
+    } else {
+      const cm = avgPrice - vcPer;
+      const bepU = fixedTotal / cm;
+      maxUnits = Math.max(400, Math.ceil(Math.max(planUnits, bepU) * 1.6));
+    }
+
+    let yMin = 0, yMax = 0;
+    for (let i=0;i<=10;i++){
+      const u = maxUnits * (i/10);
+      yMax = Math.max(yMax, revenue(u), cost(u));
+      yMin = Math.min(yMin, profit(u));
+    }
+    const yPad = (yMax - yMin) * 0.08 || 1;
+    yMax += yPad; yMin -= yPad;
+
+    const X = (u)=> x0 + (u / maxUnits) * cw;
+    const Y = (v)=> y0 + (1 - (v - yMin) / (yMax - yMin)) * ch;
+
+    // grid
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#e8f0fb";
+    for (let i=0;i<=5;i++){
+      const yy = y0 + (ch * i/5);
+      ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x1, yy); ctx.stroke();
+    }
+    for (let i=0;i<=5;i++){
+      const xx = x0 + (cw * i/5);
+      ctx.beginPath(); ctx.moveTo(xx, y0); ctx.lineTo(xx, y1); ctx.stroke();
+    }
+
+    // axes
+    ctx.strokeStyle = "#cfe0f3";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.stroke();
+
+    ctx.fillStyle = "#5b6b7a";
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.fillText("本数", x1-26, y1+34);
+
+    // y ticks
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let i=0;i<=5;i++){
+      const v = yMax - (yMax - yMin) * (i/5);
+      const yy = y0 + ch * (i/5);
+      ctx.fillText((Math.round(v)).toLocaleString("ja-JP"), x0-8, yy);
+    }
+    // x ticks
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let i=0;i<=5;i++){
+      const u = Math.round(maxUnits * (i/5));
+      const xx = x0 + cw * (i/5);
+      ctx.fillText(u.toLocaleString("ja-JP"), xx, y1+10);
+    }
+
+    const css = getComputedStyle(document.documentElement);
+    const cRevenue = css.getPropertyValue("--accent").trim() || "#2a7de1";
+    const cCost = "#64748b";
+    const cProfit = css.getPropertyValue("--accent2").trim() || "#10b981";
+    const cPlan = "#111827";
+
+    function drawLine(fn, strokeStyle, width){
+      ctx.beginPath();
+      for (let i=0;i<=60;i++){
+        const u = maxUnits * (i/60);
+        const xx = X(u), yy = Y(fn(u));
+        if (i===0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.lineWidth = width; ctx.strokeStyle = strokeStyle; ctx.stroke();
+    }
+
+    drawLine(revenue, cRevenue, 2.6);
+    drawLine(cost, cCost, 2.2);
+    drawLine(profit, cProfit, 2.2);
+
+    // BEP marker
+    if (!state.invalid){
+      const cm = avgPrice - vcPer;
+      const bepU = fixedTotal / cm;
+      const bepX = X(bepU);
+      const bepY = Y(revenue(bepU));
+
+      ctx.setLineDash([6,6]);
+      ctx.strokeStyle = "#9ec7ff";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(bepX, y0); ctx.lineTo(bepX, y1); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const label = `BEP: ${Math.ceil(bepU).toLocaleString("ja-JP")}本`;
+      ctx.font = "12px system-ui, sans-serif";
+      const tw = ctx.measureText(label).width;
+      const bx = Math.min(Math.max(bepX - tw/2 - 10, x0), x1 - tw - 20);
+      const by = Math.max(y0+8, bepY - 44);
+
+      ctx.fillStyle = "#e7f1ff";
+      ctx.strokeStyle = "#cfe5ff";
+      roundRect(ctx, bx, by, tw+20, 28, 10, true, true);
+
+      ctx.fillStyle = "#0b4a9a";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, bx+10, by+14);
+
+      ctx.fillStyle = cRevenue;
+      ctx.beginPath(); ctx.arc(bepX, bepY, 4.5, 0, Math.PI*2); ctx.fill();
+    }
+
+    // plan marker (at revenue)
+    const px = X(planUnits);
+    const py = Y(revenue(planUnits));
+    ctx.fillStyle = cPlan;
+    ctx.beginPath(); ctx.arc(px, py, 4.8, 0, Math.PI*2); ctx.fill();
+
+    const planLabel = `計画: ${planUnits.toLocaleString("ja-JP")}本`;
+    ctx.font = "12px system-ui, sans-serif";
+    const tw2 = ctx.measureText(planLabel).width;
+    const bx2 = Math.min(Math.max(px - tw2/2 - 10, x0), x1 - tw2 - 20);
+    const by2 = y0 + 8;
+
+    ctx.fillStyle = "#f3f4f6";
+    ctx.strokeStyle = "#e5e7eb";
+    roundRect(ctx, bx2, by2, tw2+20, 28, 10, true, true);
+
+    ctx.fillStyle = "#111827";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(planLabel, bx2+10, by2+14);
+
+    ctx.fillStyle = "#5b6b7a";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.fillText("※ 総額入力の変動費は「販売計画本数」で1本あたり換算（平均値で近似）", x0, H-10);
+  }
+
+  function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+    const rr = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+rr, y);
+    ctx.arcTo(x+w, y, x+w, y+h, rr);
+    ctx.arcTo(x+w, y+h, x, y+h, rr);
+    ctx.arcTo(x, y+h, x, y, rr);
+    ctx.arcTo(x, y, x+w, y, rr);
+    ctx.closePath();
+    if (fill) ctx.fill();
+    if (stroke) ctx.stroke();
+  }
+
+  function resetExample(){
+    // Sales plan
+    el("p1").value=580; el("q1").value=1200;
+    el("p2").value=650; el("q2").value=700;
+    el("p3").value=720; el("q3").value=300;
+
+    // Monthly ingredients
+    el("m_flour1").value=84000;
+    el("m_flour2").value=36000;
+    el("m_butter").value=99000;
+    el("m_sugar").value=14400;
+    el("m_cream").value=63000;
+    el("m_milk").value=45000;
+    el("m_yeast").value=9000;
+    el("m_salt").value=3600;
+
+    // Monthly other variable
+    el("m_pack").value=32400;
+    el("m_other_vc").value=0;
+
+    el("pay_fee_rate").value=3.3;
+    el("loss_rate").value=5;
+
+    // promo
+    el("ad_cost").value=30000;
+
+    // fixed
+    el("fix_staff").value=240000;
+    el("fix_manager").value=300000;
+    el("fix_rent").value=180000;
+    el("fix_util").value=45000;
+    el("fix_pos").value=15000;
+
+    el("days").value=26;
+    el("targetProfit").value=200000;
+
+    calc();
+  }
+
+  el("calcBtn").addEventListener("click", calc);
+  el("resetBtn").addEventListener("click", resetExample);
+
+  const ids = [
+    "p1","q1","p2","q2","p3","q3",
+    "m_flour1","m_flour2","m_butter","m_sugar","m_cream","m_milk","m_yeast","m_salt",
+    "m_pack","m_other_vc","pay_fee_rate","loss_rate",
+    "ad_cost","fix_staff","fix_manager","fix_rent","fix_util","fix_pos",
+    "days","targetProfit"
+  ];
+  ids.forEach(id=>{
+    el(id).addEventListener("input", ()=>{
+      window.clearTimeout(window.__t);
+      window.__t = window.setTimeout(calc, 120);
+    });
+  });
+
+  window.addEventListener("resize", ()=>{
+    window.clearTimeout(window.__rt);
+    window.__rt = window.setTimeout(calc, 150);
+  });
+
+  resetExample();
+</script>
+</body>
+</html>
